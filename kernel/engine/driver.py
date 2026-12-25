@@ -109,7 +109,9 @@ def run_true_experiment(
         floatfmt=".4g",
         tablefmt="github",
     )
-    logger.info(
+    # For debugging only: the log goes to the player from INFO up, and the rate
+    # constants and K_eq say a lot about the steps they are looking for.
+    logger.debug(
         '            True model successfully constructed: \n%s\n            For `K_eq`, use the "theoretical" value, since this is a source-of-truth experiment. (The "theoretical" and the "empirical" values should match, though.)',
         table,
     )

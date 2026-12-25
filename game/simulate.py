@@ -216,16 +216,6 @@ def make_solution(data: dict, puzzle_definition: dict) -> solution_class.solutio
         f"        User-proposed {num_rxn_proposed} reactions. They form a coefficient array of:\n%s",
         table,
     )
-    table = tabulate(
-        puzzle_definition["coefficient_array"],
-        headers=species_list,
-        floatfmt=".4g",
-        tablefmt="github",
-    )
-    logger.info(
-        "        Compare this array with the true coefficient array:\n%s",
-        table,
-    )
     #         - - - - - - - - - - - - - - -
     this_solution = solution_class.solution(
         num_rxn_proposed,
@@ -507,14 +497,15 @@ def make_reaction_mechanism_for_reagent(
             for s, uninvolved in zip(species_list, if_uninvolvedSpecies)
             if not uninvolved
         ]
-        # Print out the pre-equilibration reactions:
+        # For debugging only: the page shows the log from INFO up, and these are
+        # true steps, which are for the player to find.
         table = tabulate(
             pre_equl_elem_rxns,
             headers=reagent_species_list,
             floatfmt=".4g",
             tablefmt="github",
         )
-        logger.info("            About pre-equilibration:\n%s", table)
+        logger.debug("            About pre-equilibration:\n%s", table)
     reaction_mechanism = reaction_mechanism_class.reaction_mechanism(
         len(pre_equl_elem_rxns),
         len(reagent_species_list),
