@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { loadProgress, nextPuzzle, recordScore } from '../static/js/progress.js'
+import { loadProgress, nextPuzzle, recordScore, scoreText } from '../static/js/progress.js'
 
 const memoryStorage = () => {
   const items = {}
@@ -33,4 +33,12 @@ test('the next puzzle follows the catalog order', () => {
   assert.equal(nextPuzzle(catalog, 'A').name, 'B')
   assert.equal(nextPuzzle(catalog, 'B'), null)
   assert.equal(nextPuzzle(catalog, 'Z'), null)
+})
+
+test('a score just short of the pass mark does not read as a pass', () => {
+  assert.equal(scoreText(94.96), '94.9%')
+  assert.equal(scoreText(94.96, 0), '94%')
+  assert.equal(scoreText(95), '95.0%')
+  assert.equal(scoreText(99.98), '100.0%')
+  assert.equal(scoreText(0), '0.0%')
 })

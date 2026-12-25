@@ -59,8 +59,8 @@ export function starCard ({ plots, par, hints, clean }) {
       name: 'Within par',
       earned: over <= 0,
       text: over <= 0
-        ? `${plots} ${plots === 1 ? 'plot' : 'plots'}, par ${par}.`
-        : `${over} ${over === 1 ? 'plot' : 'plots'} over par this time.`
+        ? `${plots} ${plots === 1 ? 'submission' : 'submissions'}, par ${par}.`
+        : `${over} ${over === 1 ? 'submission' : 'submissions'} over par this time.`
     },
     {
       name: 'Clean',
