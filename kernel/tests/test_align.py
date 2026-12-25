@@ -2,25 +2,24 @@ import numpy as np
 
 from kernel.engine.align import make_same_length
 
-
-def test_make_same_length_true_data_shorter():
-    true_data = np.array([[1, 2], [3, 4]])
-    user_data = np.array([[1, 2, 3], [4, 5, 6]])
-    result = make_same_length("jobid", true_data, user_data)
-    expected = np.array([[1, 2, 2], [3, 4, 4]])
-    np.testing.assert_array_equal(result, expected)
+SHORT = np.array([[0.0, 1.0], [3.0, 4.0]])
+LONG = np.array([[0.0, 1.0, 5.0], [6.0, 7.0, 8.0]])
+SHORT_HELD = np.array([[0.0, 1.0, 5.0], [3.0, 4.0, 4.0]])
 
 
-def test_make_same_length_true_data_longer():
-    true_data = np.array([[1, 2, 3], [4, 5, 6]])
-    user_data = np.array([[1, 2], [3, 4]])
-    result = make_same_length("jobid", true_data, user_data)
-    expected = np.array([[1, 2], [4, 5]])
-    np.testing.assert_array_equal(result, expected)
+def test_make_same_length_holds_a_shorter_true_run_at_its_last_values():
+    true_data, user_data = make_same_length(SHORT, LONG)
+    np.testing.assert_array_equal(true_data, SHORT_HELD)
+    np.testing.assert_array_equal(user_data, LONG)
 
 
-def test_make_same_length_equal_lengths():
-    true_data = np.array([[1, 2, 3], [4, 5, 6]])
-    user_data = np.array([[7, 8, 9], [10, 11, 12]])
-    result = make_same_length("jobid", true_data, user_data)
-    np.testing.assert_array_equal(result, true_data)
+def test_make_same_length_holds_a_shorter_player_run_at_its_last_values():
+    true_data, user_data = make_same_length(LONG, SHORT)
+    np.testing.assert_array_equal(true_data, LONG)
+    np.testing.assert_array_equal(user_data, SHORT_HELD)
+
+
+def test_make_same_length_leaves_equal_lengths_alone():
+    true_data, user_data = make_same_length(LONG, LONG + 1)
+    np.testing.assert_array_equal(true_data, LONG)
+    np.testing.assert_array_equal(user_data, LONG + 1)
