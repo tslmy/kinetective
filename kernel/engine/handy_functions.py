@@ -51,14 +51,3 @@ def warning(*objs):
 
 def crash():
     sys.exit(0)
-
-
-# generic exception
-
-
-class NegativeCoefficientException(Exception):
-    def __init__(self, truth_array):
-        self.value = truth_array
-
-    def __str__(self):
-        return repr(self.value)

@@ -20,14 +20,16 @@ def species_match(true_data: np.ndarray, user_data: np.ndarray) -> list[float | 
     """
     Return how closely the player's curve follows the true one, per species, in percent.
 
-    For each species the error is sum(abs(true-user)) / sum(abs(true)), capped at
-    1, and the match is 100 * (1 - error). A species whose true curve is zero
-    throughout has no match (None).
+    For each species the error is the area between the curves over the area under
+    the true one, capped at 1, and the match is 100 * (1 - error). Both runs count
+    in full: one that settled earlier stays at its last values. A species whose
+    true curve is zero throughout has no match (None).
     """
-    true_aligned, user_aligned = align.align_for_scoring(true_data, user_data)
-    # Only compare concentrations, not time (assume first row is time)
-    diff = np.abs(true_aligned[1:] - user_aligned[1:]).sum(axis=1)
-    totals = np.abs(true_aligned[1:]).sum(axis=1)
+    true_aligned, user_aligned = align.make_same_length(true_data, user_data)
+    # Areas, not sums over the points, since the points crowd at the start.
+    time = true_aligned[0]
+    diff = np.trapezoid(np.abs(true_aligned[1:] - user_aligned[1:]), time, axis=1)
+    totals = np.trapezoid(np.abs(true_aligned[1:]), time, axis=1)
     return [
         float(1.0 - min(d / t, 1.0)) * 100 if t > 0 else None
         for d, t in zip(diff, totals, strict=True)
@@ -313,8 +315,6 @@ def run_experiments_together(
         )
         for i, user_data in zip(indices, fitted, strict=True):
             user_runs[i] = user_data
-        if fitted[0] is None:
-            logger.error("             The model you proposed failed.")
 
     return [
         RunOutcome(
@@ -353,22 +353,21 @@ def run_experiments(
     return outcome.true_data, outcome.user_data, outcome.score
 
 
-def drawable(outcome: RunOutcome, job_id: str, max_points: int) -> dict:
+def drawable(outcome: RunOutcome, max_points: int) -> dict:
     """One scored run as plain data that a browser can draw (see simulate())."""
     true_data, user_data = outcome.true_data, outcome.user_data
     matches = species_match(true_data, user_data) if user_data is not None else None
     if user_data is not None:
-        # Put both runs on the player's time axis, as the plots always did.
-        true_data = align.make_same_length(job_id, true_data, user_data)
-    stride = max(1, true_data.shape[1] // max_points)
-    true_sampled = true_data[:, ::stride]
+        true_data, user_data = align.make_same_length(true_data, user_data)
+    kept = sample_indices(true_data, max_points)
+    true_sampled = true_data[:, kept]
     unit = outcome.seconds_per_time_unit
     return {
         # In seconds for a puzzle with published kinetics, else in time units.
         "time": (true_sampled[0] * (unit or 1.0)).tolist(),
         "time_unit": "s" if unit else None,
         "true": true_sampled[1:].tolist(),
-        "user": user_data[:, ::stride][1:].tolist() if user_data is not None else None,
+        "user": user_data[1:, kept].tolist() if user_data is not None else None,
         "score": float(outcome.score),
         # Per species, in the order of "species"; None where the true curve is zero.
         "species_scores": matches,
@@ -404,7 +403,7 @@ def simulate(
     ]
     outcomes = run_experiments_together(data, puzzle_definition, runs)
     drawn = [
-        {"label": run.get("label"), **drawable(outcome, data["jobID"], max_points)}
+        {"label": run.get("label"), **drawable(outcome, max_points)}
         for run, outcome in zip(runs, outcomes, strict=True)
     ]
     worst = min(drawn, key=lambda run: run["score"])
@@ -416,19 +415,28 @@ def simulate(
     }
 
 
-def sample_indices(length: int, max_points: int) -> np.ndarray:
+def sample_indices(true_data: np.ndarray, max_points: int) -> np.ndarray:
     """
-    Pick at most about `max_points` indices out of `length`, keeping both ends.
+    Pick at most about `max_points` of a run's time points, keeping both ends.
 
-    Half are evenly spaced and half are spaced evenly in log time, so a chart with a
-    log time axis still sees the first moments of the run.
+    Half are evenly spaced in time and half in log time, so a chart with a log
+    time axis still sees the first moments of the run. The log half starts at a
+    hundred-thousandth of the run, or earlier if the mix has already changed by
+    then: the engine's own points reach far closer to 0.
     """
+    time = true_data[0]
+    length = time.size
     if length <= max_points:
         return np.arange(length)
+    moved = np.abs(true_data[1:] - true_data[1:, :1]).max(axis=0)
+    changed = int(np.argmax(moved > 0.001 * moved.max()))
+    first = min(time[max(changed, 1)], time[-1] * 1.0e-5)
     half = max(2, max_points // 2)
-    even = np.linspace(0, length - 1, half)
-    early = np.geomspace(1, length - 1, half)
-    return np.unique(np.concatenate([[0], even, early]).astype(int))
+    wanted = np.concatenate(
+        [np.linspace(time[0], time[-1], half), np.geomspace(first, time[-1], half)]
+    )
+    kept = np.searchsorted(time, wanted).clip(0, length - 1)
+    return np.unique(np.concatenate([[0], kept, [length - 1]]))
 
 
 def experiment(data: dict, puzzle_definition: dict, max_points: int = 1000) -> dict:
@@ -448,7 +456,7 @@ def experiment(data: dict, puzzle_definition: dict, max_points: int = 1000) -> d
         data["jobID"], this_puzzle, this_condition, report=report
     )
     seconds_per_time_unit = report.get("seconds_per_time_unit")
-    sampled = true_data[:, sample_indices(true_data.shape[1], max_points)]
+    sampled = true_data[:, sample_indices(true_data, max_points)]
     return {
         "species": species_in_order(puzzle_definition),
         "time": (sampled[0] * (seconds_per_time_unit or 1.0)).tolist(),

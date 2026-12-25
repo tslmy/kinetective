@@ -94,4 +94,4 @@ def test_ethane_without_its_second_termination_falls_short():
     reactions = reactions_from_coefficients(load_puzzle("Ethane"))
     missing = [r for r in reactions if r != ["C2H5", "H", "C2H6", ""]]
     assert len(missing) == len(reactions) - 1
-    assert run("Ethane", missing)["score"] < 50.0
+    assert run("Ethane", missing)["score"] < 90.0
