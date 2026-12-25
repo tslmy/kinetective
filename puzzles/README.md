@@ -10,7 +10,7 @@ Each `*.json` file is one puzzle, and its file name is the puzzle's name. The fi
 - `kinetics` (optional): published rate constants and thermochemistry for the true mechanism (see below).
 - `temperature` (optional): the reaction temperature, in kelvin, that the play page starts at.
 - `difficulty`: `"Tutorial"`, `"Starter"`, `"Medium"` or `"Hard"`. The puzzle list is sorted by it, then by name.
-- `par`: how many plots (Plot presses that show something new) should be enough to crack the puzzle. Plotting no more than this earns the "within par" star; experiments are free. Set by hand for now; play-testing should tune it.
+- `par`: how many plots (Plot presses that show something new) should be enough to crack the puzzle. Plotting no more than this earns the "within par" star; experiments are free. It is the largest number with which fewer than half of simulated players earn the star when they make only the plain run and guess from the report, and never below 2. Players who make a few more runs first mostly earn it. Real players should correct it.
 - `title`: the puzzle's name as players see it, such as `"The making of nitrosyl bromide"`. The file name stays the puzzle's id in links and saved progress.
 - `overall`: the overall reaction the mechanism explains, as players see it, such as `"2 NO + Br2 → 2 NOBr"`.
 

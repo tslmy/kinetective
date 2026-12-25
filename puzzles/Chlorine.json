@@ -2,7 +2,7 @@
     "difficulty": "Hard",
     "title": "The chlorination of methane",
     "overall": "CH4 + Cl2 → ClCH3 + HCl, and on to Cl4C",
-    "par": 6,
+    "par": 9,
     "coefficient_dict": {
         "Cl2CH": 8,
         "CH3": 4,
