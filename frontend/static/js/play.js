@@ -13,7 +13,7 @@ import { markerFor, markerSvg } from './markers.js'
 import { readNumber } from './numbers.js'
 import { initHints, stepsOf } from './hints.js'
 import { countPlot, loadPlots, plotKey } from './plots.js'
-import { nextPuzzle, PASS_MARK, recordScore } from './progress.js'
+import { nextPuzzle, PASS_MARK, recordScore, scoreText } from './progress.js'
 import { showRun, summarizeMatches, worstRun } from './results.js'
 import { chartBox, clearCharts, runPicker } from './run-picker.js'
 import { forgetPuzzle } from './saved-data.js'
@@ -160,7 +160,7 @@ const finishJob = (jobID, full) => {
   if (result.user) {
     const $verdict = verdict(result.score)
     pane.find('.report-head').after($verdict)
-    pane.find('.fit-score').text(`${result.score.toFixed(1)}%`)
+    pane.find('.fit-score').text(scoreText(result.score))
     pane.find('.verdict-stamp')
       .text(result.score >= PASS_MARK ? 'Accepted' : 'Major revision')
       .addClass(result.score >= PASS_MARK ? 'accepted' : 'revise')
@@ -172,7 +172,7 @@ const finishJob = (jobID, full) => {
   }
   // The verdict above already gives the score.
   pane.find('.match-summary').text(summarizeMatches(result) ?? '')
-  $(`#${jobID}_nav`).text(`${requests[jobID].label} · ${result.score.toFixed(1)}%`)
+  $(`#${jobID}_nav`).text(`${requests[jobID].label} · ${scoreText(result.score)}`)
   setPlotLabel(pending[jobID], 'Submit for review')
   delete pending[jobID]
   updatePlotButton()
@@ -186,10 +186,10 @@ const verdict = (score) => {
   const { best, solved } = recordScore(window.localStorage, puzzleName, score)
   const $alert = $('<div class="alert" role="status"></div>')
   if (!solved) {
-    return $alert.addClass('alert-info').text(`${score.toFixed(1)}%. ${PASS_MARK}% or more solves the puzzle; your best so far is ${best.toFixed(1)}%.`)
+    return $alert.addClass('alert-info').text(`${scoreText(score)}. ${PASS_MARK}% or more solves the puzzle; your best so far is ${scoreText(best)}.`)
   }
   const next = nextPuzzle(JSON.parse($('#catalog').text()), puzzleName)
-  $alert.addClass('alert-success').append($('<b></b>').text(`Solved! ${score.toFixed(1)}% match. `))
+  $alert.addClass('alert-success').append($('<b></b>').text(`Solved! ${scoreText(score)} match. `))
   if (next) {
     $alert.append('Next: ', $('<a class="alert-link"></a>').attr('href', `play.html?puzzle=${encodeURIComponent(next.name)}`).text(`${next.title} (${next.difficulty})`))
   } else {
@@ -627,7 +627,7 @@ const setChartView = (view) => {
   redrawResults()
 }
 
-/** Forget this puzzle's runs, plots, score and stars, then load it afresh. */
+/** Forget this puzzle's runs, plots, hints, score and stars, then load it afresh. */
 const startOver = () => {
   forgetPuzzle(window.localStorage, puzzleName)
   window.location.reload()
@@ -684,7 +684,7 @@ $(async () => {
   const tutorial = puzzleData.difficulty === 'Tutorial'
   $('#tourButton').on('click', () => startTour(tutorial))
   startTourOnFirstVisit(window.localStorage, tutorial)
-  hintsTaken = initHints(puzzleData, cheat)
+  hintsTaken = initHints(puzzleData, puzzleName, cheat)
   plotCount = loadPlots(window.localStorage, puzzleName).length
   showPlotCount()
   showBestStars()
