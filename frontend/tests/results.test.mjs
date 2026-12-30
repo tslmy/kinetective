@@ -18,11 +18,22 @@ test('species without a match go last', () => {
   assert.deepEqual(speciesByMatch(r).map((s) => s.name), ['Br2', 'N2O2', 'NO', 'NOBr'])
 })
 
-test('the summary names the worst species and a missing one', () => {
+test('the summary names the species that goes wrong first, then the worst of the others', () => {
+  const chain = {
+    species: ['A', 'B', 'C', 'D', 'E'],
+    true: [[1, 0.5, 0.2], [0, 0.4, 0.1], [0, 0, 0.5], [0, 0, 0.1], [1, 1, 1]],
+    user: [[1, 0.9, 0.3], [0, 0.4, 0.3], [0, 0, 0], [0, 0, 0], [1, 1, 1]],
+    species_scores: [70, 60, 10, 0, 100]
+  }
   assert.equal(
-    summarizeMatches(result),
-    "Furthest off: NOBr (0% match), N2O2 (41% match), NO (62% match). Your NOBr curve doesn't follow the true one at all: look for a missing or wrong step that makes or uses it."
+    summarizeMatches(chain),
+    'First to go wrong: A (70% match). Look for a missing or wrong step that makes or uses it. Furthest off after that: D (0% match), C (10% match).'
   )
+})
+
+test('with one species off, the summary names only that one', () => {
+  const one = { species: ['A', 'B'], true: [[1, 0], [0, 1]], user: [[1, 0.5], [0, 1]], species_scores: [50, 99] }
+  assert.equal(summarizeMatches(one), 'First to go wrong: A (50% match). Look for a missing or wrong step that makes or uses it.')
 })
 
 test('a close answer gets a short line, and a failed one none', () => {

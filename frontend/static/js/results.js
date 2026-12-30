@@ -14,19 +14,30 @@ export function speciesByMatch (result) {
     .sort((a, b) => (a.match ?? Infinity) - (b.match ?? Infinity))
 }
 
-/** One line on where the player's curves differ most, or null if nothing to say. */
+/** How far apart two curves must be to count as wrong, as a part of the true curve's highest point. */
+const APART = 0.05
+
+/** The first point where species `i` goes wrong, or Infinity. */
+function firstGap ({ true: truth, user }, i) {
+  const apart = APART * Math.max(...truth[i])
+  const at = truth[i].findIndex((amount, t) => Math.abs(amount - user[i][t]) > apart)
+  return at < 0 ? Infinity : at
+}
+
+/**
+ * One line on where the player's curves differ, or null if nothing to say: the
+ * species that goes wrong first in time, then the worst of the others. Late
+ * products often match worst, but only because of a mistake upstream.
+ */
 export function summarizeMatches (result) {
   if (!result.user || !result.species_scores) return null
   const off = speciesByMatch(result).filter((s) => s.match !== null && s.match < 95)
   if (off.length === 0) return 'Every species follows the true curve closely.'
-  const named = off.slice(0, 3).map((s) => `${s.name} (${Math.round(s.match)}% match)`)
-  const zero = off.filter((s) => s.match < 1).map((s) => s.name)
-  let line = `Furthest off: ${named.join(', ')}.`
-  if (zero.length) {
-    const them = zero.length > 1 ? 'them' : 'it'
-    line += ` Your ${zero.join(' and ')} ${zero.length > 1 ? "curves don't follow the true ones" : "curve doesn't follow the true one"} at all: look for a missing or wrong step that makes or uses ${them}.`
-  }
-  return line
+  const first = off.reduce((a, b) => (firstGap(result, b.index) < firstGap(result, a.index) ? b : a))
+  const named = (s) => `${s.name} (${Math.round(s.match)}% match)`
+  const others = off.filter((s) => s !== first).slice(0, 2)
+  return `First to go wrong: ${named(first)}. Look for a missing or wrong step that makes or uses it.` +
+    (others.length ? ` Furthest off after that: ${others.map(named).join(', ')}.` : '')
 }
 
 /** The index of the run with the lowest score, or 0 if the result has no runs. */
