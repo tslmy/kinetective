@@ -18,7 +18,7 @@ function subscriptTitle (plot) {
 }
 
 // Categorical palette, in fixed order: dark enough for 3:1 or more against the
-// analyzer's screen and the report's paper, which stay light with the lamp out.
+// analyzer's screen and the report's paper, which stay light in dark mode.
 const PALETTE = [
   '#1d4ed8', '#c2410c', '#0f766e', '#7e22ce',
   '#a16207', '#be185d', '#15803d', '#475569'

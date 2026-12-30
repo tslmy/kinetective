@@ -131,7 +131,7 @@ class Experiment:
         )
         # Seconds per time unit; set when the published kinetics are used.
         self.time_unit: Optional[float] = None
-        # Steps the lit gas lamp drives. The player's model gets these from the
+        # Steps the lit lamp drives. The player's model gets these from the
         # driver, for the light-driven steps the player named.
         self.light: Optional[KINETICS.Light] = (
             self.kinetics.light if self.kinetics is not None else None

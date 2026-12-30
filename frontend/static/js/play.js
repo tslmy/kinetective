@@ -6,7 +6,7 @@ import { celebrate } from './celebrate.js'
 import { axisOptions, holdHeight } from './chart-view.js'
 import { describeFolds } from './fold.js'
 import { showFormula } from './formula.js'
-import { DIM_HINT, LAMP_SWITCHES, lampIsLit, setLamp, tooDim } from './lamp.js'
+import { LAMP_HINT, LAMP_SWITCH, lampIsOn, needsLamp, toggleLamp } from './lamp.js'
 import { dressBench, formulaHtml, formulaText, hotPlate, lamp, showMix, speciesPiece, wireKeys } from './lab-bench.js'
 import { fitPapers } from './lab-paper.js'
 import { markerFor, markerSvg } from './markers.js'
@@ -271,7 +271,7 @@ const failJob = (jobID, message) => {
 }
 
 /**
- * Read the mix: the temperature, whether the gas lamp is lit, and how much of
+ * Read the mix: the temperature, whether the lamp is on, and how much of
  * each species goes in (and how hot each starting species was). Every number field is read first, so a blank
  * or half-typed one ("1e") is pointed out here instead of failing deep inside the
  * simulator. Returns null after showing the errors.
@@ -296,7 +296,7 @@ const readMix = ({ quiet = false } = {}) => {
   )
   if (!quiet) $('#inputErrors').text(errors.join(' ')).toggleClass('d-none', errors.length === 0)
   if (!errors.length) showMix(conditions)
-  return errors.length ? null : { temperature, conditions, lamp: lampIsLit() }
+  return errors.length ? null : { temperature, conditions, lamp: lampIsOn() }
 }
 
 /**
@@ -401,9 +401,9 @@ const finishRun = (run, result) => {
   saveBench()
   $(`#${run.id} .run-status`).remove()
   drawBench(run)
-  // Once, a free nudge when a run in the dark went nowhere for want of light.
-  if (tooDim(puzzleData, run.lamp, result) && !$('#dimHint').length) {
-    $('#hintList').append($('<li id="dimHint"></li>').text(DIM_HINT))
+  // Once, a free nudge when a run without the lamp went nowhere for want of light.
+  if (needsLamp(puzzleData, run.lamp, result) && !$('#lampHint').length) {
+    $('#hintList').append($('<li id="lampHint"></li>').text(LAMP_HINT))
   }
 }
 
@@ -568,10 +568,9 @@ const initializePuzzle = (data) => {
   // first, so only they have a temperature to be kept at.
   const $row = $('#speciesRow')
   for (const key of ordered) $row.append(speciesPiece(key, { reagent: data.reagents.includes(key), unit }))
-  $row.append(hotPlate(), lamp())
+  $row.append($('<div class="mix-station"></div>').append(hotPlate(), lamp()))
   // A puzzle with real kinetics suggests a temperature at which something happens.
   if (data.temperature) $('#reactionTemperature').val(data.temperature)
-  setLamp(lampIsLit())
   wireKeys($row[0])
   dressBench($row[0])
   readMix({ quiet: true })
@@ -670,7 +669,7 @@ $(async () => {
   $('#plotButton').on('click', plot)
   $('#runExperimentButton').on('click', runExperiment)
   $(document).on('input', '#speciesRow input', updateRunButton)
-  $(document).on('click', LAMP_SWITCHES, updateRunButton)
+  $(LAMP_SWITCH).on('click', () => { toggleLamp(); updateRunButton() })
   $('[data-chart-view]').on('click', function () { setChartView(this.dataset.chartView) })
   $('#clearRunsButton').on('click', clearBench)
   const startOverModal = new bootstrap.Modal('#startOverModal')

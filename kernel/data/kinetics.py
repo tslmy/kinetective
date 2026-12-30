@@ -46,7 +46,7 @@ A block may also list steps that light drives, which Cantera has no format for:
 
         "light": [{"splits": "Br2", "into": ["Br", "Br"], "rate": 0.01}]
 
-While the bench's gas lamp is lit, each such step splits its species at `rate`
+While the bench's lamp is lit, each such step splits its species at `rate`
 per second, in that direction only: light pushes a mixture away from thermal
 equilibrium rather than towards it. The rate is the lamp's brightness, ours to
 choose, not a published number. The step's reverse still runs thermally through
@@ -127,7 +127,7 @@ class Channels(NamedTuple):
 @dataclass
 class Light:
     """
-    Steps driven by the gas lamp: each splits one species at a fixed rate.
+    Steps driven by the lamp: each splits one species at a fixed rate.
 
     `split` holds the index of the species each step splits, `change` how one such
     step changes every species (one row per step), and `rates` the rates per second.

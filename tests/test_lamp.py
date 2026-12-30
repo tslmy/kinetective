@@ -1,4 +1,4 @@
-"""The gas lamp: light-driven steps in a puzzle with published kinetics."""
+"""The lamp: light-driven steps in a puzzle with published kinetics."""
 
 import json
 from pathlib import Path

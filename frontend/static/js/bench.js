@@ -4,13 +4,13 @@
 const amountText = (value) => String(Number(value.toPrecision(3)))
 
 /**
- * One line for a run, such as "Br2 1, H2 1, HBr 0.5 at 600 K, lamp lit". Species
- * put in at 0 are left out; the lamp only if `lampLit` is given.
+ * One line for a run, such as "Br2 1, H2 1, HBr 0.5 at 600 K, lamp on". Species
+ * put in at 0 are left out; the lamp only if `lampOn` is given.
  */
-export function describeRun (conditions, temperature, lampLit) {
+export function describeRun (conditions, temperature, lampOn) {
   const mix = conditions.filter(({ amount }) => amount > 0)
     .map(({ name, amount }) => `${name} ${amountText(amount)}`)
-  const lamp = lampLit === undefined ? '' : `, lamp ${lampLit ? 'lit' : 'out'}`
+  const lamp = lampOn === undefined ? '' : `, lamp ${lampOn ? 'on' : 'off'}`
   return `${mix.length ? mix.join(', ') : 'Nothing'} at ${Number(temperature.toFixed(2))} K${lamp}`
 }
 

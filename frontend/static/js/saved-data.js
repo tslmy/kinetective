@@ -6,7 +6,7 @@
 //   kinetective-plots:<name>   a puzzle's plots counted toward par (plots.js)
 //   kinetective-hints:<name>   how many hints were taken on a puzzle (hints.js)
 //   kinetective-tour-seen      the tour has run once (tour.js)
-//   kinetective-lamp           the gas lamp, lit or out (lamp.js, base.html)
+//   kinetective-color-mode     'light', 'dark' or 'auto' (color-mode.js)
 
 import { benchKey } from './bench-store.js'
 import { hintsKey } from './hints.js'
@@ -33,7 +33,7 @@ const forgetIn = (storage, key, name) => {
 /**
  * Forget one puzzle: its runs, its plots toward par, its hints, its best score
  * and stars.
- * Other puzzles, the lamp and the tour stay as they are. Returns true if it
+ * Other puzzles, light or dark mode and the tour stay as they are. Returns true if it
  * went through; storage that refuses leaves the puzzle as it was.
  */
 export function forgetPuzzle (storage, name) {
@@ -50,8 +50,8 @@ export function forgetPuzzle (storage, name) {
 }
 
 /**
- * Forget everything the game keeps in this browser, every puzzle, the lamp and
- * the tour included. Leaves anything else in the same storage alone. Returns
+ * Forget everything the game keeps in this browser, every puzzle, light
+ * or dark mode and the tour included. Leaves anything else in the same storage alone. Returns
  * true if it went through.
  */
 export function forgetEverything (storage) {
