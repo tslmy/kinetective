@@ -298,17 +298,24 @@
 }
 
 /* Liquid in a bottle or flask, drawn in the glass's inside (a mask rendered
- * with the glass) up to its fill level. */
+ * with the glass) up to its fill level, with a line for its surface. */
 .liquid {
   position: absolute;
   inset: 0;
   pointer-events: none;
   -webkit-mask: var(--mask) center / 100% 100% no-repeat;
   mask: var(--mask) center / 100% 100% no-repeat;
-  --line: calc(var(--floor) - (var(--floor) - var(--top)) * var(--level, 0));
-  background: linear-gradient(to bottom, transparent calc(var(--line) * 1%), rgb(var(--rgb, 205 220 230) / var(--alpha, 0.35)) calc(var(--line) * 1%));
+  --line: calc(var(--floor) - (var(--floor) - var(--top)) * var(--level));
+  background: linear-gradient(to bottom, transparent calc(var(--line) * 1%), rgb(var(--rgb)) 0 calc(var(--line) * 1% + 1px), rgb(var(--rgb) / var(--alpha)) 0);
   mix-blend-mode: multiply;
   transition: --level 0.3s;
+}
+
+/* Registered as a number, so the liquid's level can move smoothly. */
+@property --level {
+  syntax: "<number>";
+  inherits: false;
+  initial-value: 0;
 }
 
 /* A display: the input grows upward to a 44 px target, keeping the digits on the screen. */

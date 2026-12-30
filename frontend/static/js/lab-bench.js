@@ -160,23 +160,21 @@ export function lamp () {
     </div>`
 }
 
+/** Fill a bottle's or flask's glass to a level; without a colour the liquid looks like water. */
+function pour (liquid, level, rgb, alpha) {
+  if (!liquid) return
+  liquid.hidden = !level
+  liquid.style.setProperty('--level', level)
+  liquid.style.setProperty('--rgb', (rgb ?? [205, 220, 230]).join(' '))
+  liquid.style.setProperty('--alpha', rgb ? alpha : 0.35)
+}
+
 /** Show the mix's colour in the flask on the hot plate, and each bottle's and flask's fill. */
 export function showMix (conditions) {
   const tint = mixTint(conditions)
-  const total = conditions.reduce((sum, c) => sum + Math.max(0, c.amount || 0), 0)
-  const mix = document.querySelector('.piece-hotplate .liquid')
-  if (mix) {
-    mix.style.setProperty('--level', total > 0 ? 0.55 : 0)
-    mix.style.setProperty('--rgb', tint ? tint.rgb.join(',') : '205,220,230')
-    mix.style.setProperty('--alpha', tint ? tint.strength : 0.35)
-  }
+  pour(document.querySelector('.piece-hotplate .liquid'), conditions.some((c) => c.amount > 0) ? 0.55 : 0, tint?.rgb, tint?.strength)
   for (const { name, amount } of conditions) {
-    const liquid = document.querySelector(`.species-chip[data-species="${CSS.escape(name)}"] .liquid`)
-    if (!liquid) continue
-    const colour = SPECIES_COLOURS[name]
-    liquid.style.setProperty('--level', fillLevel(amount))
-    liquid.style.setProperty('--rgb', colour ? colour.join(',') : '205,220,230')
-    liquid.style.setProperty('--alpha', colour ? 0.88 : 0.35)
+    pour(document.querySelector(`.species-chip[data-species="${CSS.escape(name)}"] .liquid`), fillLevel(amount), SPECIES_COLOURS[name], 0.88)
   }
 }
 
