@@ -1,5 +1,7 @@
 // Turning a simulation result into words, without a DOM, so it can be tested in Node.
 
+import { scoreText } from './progress.js'
+
 /**
  * The species of a result, worst match first. Species without a match (their
  * true curve is zero) go last, in their original order.
@@ -48,5 +50,5 @@ export function describeRuns (result, shown) {
   if (runs.length < 2) return null
   const run = runs[shown]
   const which = shown === worstRun(result) ? ', your worst' : ''
-  return `Your score is the mean over ${runs.length} runs, one set of rate constants for all runs at each temperature. The charts show ${run.label} (${run.score.toFixed(1)}%${which}).`
+  return `Your score is the mean over ${runs.length} runs, one set of rate constants for all runs at each temperature. The charts show ${run.label} (${scoreText(run.score)}${which}).`
 }

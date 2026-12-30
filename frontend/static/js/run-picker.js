@@ -1,4 +1,5 @@
 // Buttons to pick which run of a multi-run plot the charts show.
+import { scoreText } from './progress.js'
 import { describeRuns, showRun, worstRun } from './results.js'
 /* global $ */
 
@@ -31,7 +32,7 @@ export function runPicker ($pane, result, onPick) {
   }
   runs.forEach((run, index) => {
     $('<button type="button" class="btn btn-outline-secondary"></button>')
-      .text(`${run.label}: ${run.score.toFixed(1)}%`)
+      .text(`${run.label}: ${scoreText(run.score)}`)
       .on('click', () => pick(index))
       .appendTo($group)
   })

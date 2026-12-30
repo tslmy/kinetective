@@ -5,6 +5,16 @@ export const PROGRESS_KEY = 'kinetective-progress'
 /** A score at or above this solves a puzzle. */
 export const PASS_MARK = 95
 
+/**
+ * A score as text, such as "97.3%". A score short of the pass mark is cut, not
+ * rounded, so 94.96 doesn't read as a 95.0% that solves nothing.
+ */
+export const scoreText = (score, digits = 1) => {
+  const scale = 10 ** digits
+  const shown = score < PASS_MARK ? Math.floor(score * scale) / scale : score
+  return `${shown.toFixed(digits)}%`
+}
+
 /** { puzzle name: best score } from `storage` (localStorage or a stand-in). */
 export function loadProgress (storage) {
   try {

@@ -26,7 +26,7 @@
             <li><b>Here you see every curve.</b> A real run usually tracks one or two signals, such as the colour of Br<sub>2</sub> or the total pressure, and the readings are noisy. Short-lived intermediates such as Br atoms are rarely measured directly. Kinetective draws every species, with no noise.</li>
             <li><b>Chemists usually find the rate law first.</b> They change one starting amount at a time (the method of initial rates) to find the order in each species, such as rate ∝ [H<sub>2</sub>][Br<sub>2</sub>]<sup>½</sup> at the start of the H<sub>2</sub> + Br<sub>2</sub> reaction. Only then do they propose steps that explain it. You can do the same here by changing one amount between experiments.</li>
             <li><b>A good fit is not proof.</b> Matching the data shows that a mechanism is consistent with it, and more than one mechanism can fit. Chemists favour the simplest one and test it further, for example with isotope labelling or by trapping radicals.</li>
-            <li><b>Here there is one right answer.</b> Each puzzle is built from one mechanism. You solve it by matching the curves, but the hints and the star for leaving out extra steps compare your steps with that one mechanism.</li>
+            <li><b>Here there is one right answer.</b> Each puzzle is built from one mechanism. You solve it by matching the curves, but the hints and the Clean star compare your steps with that one mechanism.</li>
           </ul>
         </div>
       </div>
@@ -46,7 +46,7 @@
             </p>
             <h3 class="card-title h4">{{ puzzle.title }}</h3>
             <p class="card-text mb-1">{{ puzzle.overall }}</p>
-            <p class="card-text small text-secondary">{{ puzzle.species }} species, {{ puzzle.steps }} steps to find, par {{ puzzle.par }} {{ 'plot' if puzzle.par == 1 else 'plots' }}</p>
+            <p class="card-text small text-secondary">{{ puzzle.species }} species, {{ puzzle.steps }} {{ 'step' if puzzle.steps == 1 else 'steps' }} to find, par {{ puzzle.par }}</p>
           </div>
         </div>
       </a>
@@ -68,7 +68,7 @@
         <p>This forgets everything Kinetective keeps in this browser:</p>
         <ul class="mb-2">
           <li>your experiment runs on every puzzle,</li>
-          <li>the plots counted toward par,</li>
+          <li>the submissions counted toward par and the hints taken,</li>
           <li>your best scores and stars,</li>
           <li>that you have seen the tour, and whether the gas lamp is lit.</li>
         </ul>

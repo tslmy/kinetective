@@ -4,11 +4,12 @@
 //   kinetective-stars          most stars per puzzle (stars.js)
 //   kinetective-bench:<name>   a puzzle's experiment runs (bench-store.js)
 //   kinetective-plots:<name>   a puzzle's plots counted toward par (plots.js)
+//   kinetective-hints:<name>   how many hints were taken on a puzzle (hints.js)
 //   kinetective-tour-seen      the tour has run once (tour.js)
 //   kinetective-lamp           the gas lamp, lit or out (lamp.js, base.html)
-// Hints taken are not kept, so a reload already forgets them.
 
 import { benchKey } from './bench-store.js'
+import { hintsKey } from './hints.js'
 import { plotsKey } from './plots.js'
 import { PROGRESS_KEY } from './progress.js'
 import { STARS_KEY } from './stars.js'
@@ -30,7 +31,8 @@ const forgetIn = (storage, key, name) => {
 }
 
 /**
- * Forget one puzzle: its runs, its plots toward par, its best score and stars.
+ * Forget one puzzle: its runs, its plots toward par, its hints, its best score
+ * and stars.
  * Other puzzles, the lamp and the tour stay as they are. Returns true if it
  * went through; storage that refuses leaves the puzzle as it was.
  */
@@ -38,6 +40,7 @@ export function forgetPuzzle (storage, name) {
   try {
     storage.removeItem(benchKey(name))
     storage.removeItem(plotsKey(name))
+    storage.removeItem(hintsKey(name))
     forgetIn(storage, PROGRESS_KEY, name)
     forgetIn(storage, STARS_KEY, name)
     return true

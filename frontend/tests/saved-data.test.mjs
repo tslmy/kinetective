@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
 import { loadRuns, saveRuns } from '../static/js/bench-store.js'
+import { loadHints, recordHints } from '../static/js/hints.js'
 import { countPlot, loadPlots } from '../static/js/plots.js'
 import { loadProgress, recordScore } from '../static/js/progress.js'
 import { forgetEverything, forgetPuzzle } from '../static/js/saved-data.js'
@@ -30,6 +31,7 @@ const played = () => {
   for (const puzzle of ['Bromine', 'Ethane']) {
     saveRuns(storage, puzzle, [{ number: 1, shown: true, mix, result: { time: [0, 1] } }])
     countPlot(storage, puzzle, 'plot 1')
+    recordHints(storage, puzzle, 2)
     recordScore(storage, puzzle, 97)
     recordStars(storage, puzzle, 2)
   }
@@ -41,16 +43,18 @@ const played = () => {
   return storage
 }
 
-test('starting a puzzle over forgets its runs, plots, score and stars, and nothing else', () => {
+test('starting a puzzle over forgets its runs, plots, hints, score and stars, and nothing else', () => {
   const storage = played()
   assert.equal(forgetPuzzle(storage, 'Bromine'), true)
   assert.deepEqual(loadRuns(storage, 'Bromine'), [])
   assert.deepEqual(loadPlots(storage, 'Bromine'), [])
+  assert.equal(loadHints(storage, 'Bromine'), 0)
   assert.equal(loadProgress(storage).Bromine, undefined)
   assert.equal(loadStars(storage).Bromine, undefined)
   // The other puzzle, the lamp and the tour stay.
   assert.equal(loadRuns(storage, 'Ethane').length, 1)
   assert.equal(loadPlots(storage, 'Ethane').length, 1)
+  assert.equal(loadHints(storage, 'Ethane'), 2)
   assert.equal(loadProgress(storage).Ethane, 97)
   assert.equal(loadStars(storage).Ethane, 2)
   assert.equal(storedLamp(storage, false), false)

@@ -1,7 +1,35 @@
 /* global $, bootstrap */
 // hints.js: a ladder of hints for the play page, built from the puzzle file
 // that is already loaded, so nothing is fetched and no answer is hidden away
-// from the page. Each hint says a little more than the one before.
+// from the page. Each hint says a little more than the one before. How many were
+// taken is kept in the browser, like the plots, so a reload doesn't win back the
+// stars they cost.
+
+/** How many hints there are; showing the answer counts as all of them. */
+const LADDER = 3
+
+/** Where a puzzle's count of hints taken is kept. */
+export const hintsKey = (puzzle) => `kinetective-hints:${puzzle}`
+
+/** How many hints were taken on `puzzle` so far. Anything unreadable counts as none. */
+export function loadHints (storage, puzzle) {
+  try {
+    const taken = Number(storage.getItem(hintsKey(puzzle)))
+    return Number.isInteger(taken) && taken > 0 ? Math.min(taken, LADDER) : 0
+  } catch {
+    return 0
+  }
+}
+
+/** Remember that `taken` hints were taken on `puzzle`, unless it was more before. */
+export function recordHints (storage, puzzle, taken) {
+  if (taken <= loadHints(storage, puzzle)) return
+  try {
+    storage.setItem(hintsKey(puzzle), String(taken))
+  } catch {
+    // Private browsing or a full storage: the count lasts until a reload.
+  }
+}
 
 /** The true steps as {reactants, products} lists of species names. */
 export function stepsOf (puzzle) {
@@ -65,29 +93,39 @@ export function hintTexts (steps, playerSteps) {
 /**
  * Wire up the hint box on the play page.
  * @param {Object} puzzle the loaded puzzle file
+ * @param {string} name the puzzle's name, under which the count is kept
  * @param {Function} showAnswer fills the table with the true mechanism
  * @returns {Function} how many hints were taken; showing the answer counts as all three
  */
-export function initHints (puzzle, showAnswer) {
+export function initHints (puzzle, name, showAnswer) {
   const steps = stepsOf(puzzle)
-  let shown = 0
+  let shown = loadHints(window.localStorage, name)
   let answerShown = false
   const $hintButton = $('#hintButton')
   // The sticky note's own words, keeping its small print.
   const $label = $hintButton.find('.sticky-label').length ? $hintButton.find('.sticky-label') : $hintButton
+  const showCount = () => {
+    if (shown === LADDER) $hintButton.prop('disabled', true)
+    $label.text(shown === LADDER ? 'No more hints' : `Hint ${shown + 1}`)
+  }
+  if (shown) {
+    $('#hintList').append($('<li></li>').text(`${plural(shown, 'hint')} taken on an earlier visit.`))
+    showCount()
+  }
   $hintButton.on('click', () => {
     const text = hintTexts(steps, readPlayerSteps())[shown]
     $('#hintList').append($('<li></li>').text(text))
     shown++
-    if (shown === 3) $hintButton.prop('disabled', true)
-    $label.text(shown === 3 ? 'No more hints' : `Hint ${shown + 1}`)
+    recordHints(window.localStorage, name, shown)
+    showCount()
   })
   const modal = new bootstrap.Modal('#answerModal')
   $('#showAnswerButton').on('click', () => modal.show())
   $('#confirmAnswerButton').on('click', () => {
     modal.hide()
     answerShown = true
+    recordHints(window.localStorage, name, LADDER)
     showAnswer()
   })
-  return () => (answerShown ? 3 : shown)
+  return () => (answerShown ? LADDER : shown)
 }

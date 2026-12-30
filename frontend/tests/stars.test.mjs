@@ -37,13 +37,13 @@ test('three stars within par, clean and without hints', () => {
   const { stars, total } = starCard({ plots: 4, par: 5, hints: 0, clean: true })
   assert.deepEqual(stars.map((s) => s.earned), [true, true, true])
   assert.equal(total, 3)
-  assert.equal(stars[1].text, '4 plots, par 5.')
+  assert.equal(stars[1].text, '4 submissions, par 5.')
 })
 
 test('going over par loses only that star', () => {
   const { stars, total } = starCard({ plots: 6, par: 5, hints: 0, clean: true })
   assert.equal(stars[1].earned, false)
-  assert.equal(stars[1].text, '1 plot over par this time.')
+  assert.equal(stars[1].text, '1 submission over par this time.')
   assert.equal(total, 2)
 })
 

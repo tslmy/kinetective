@@ -1,5 +1,5 @@
 /* global bootstrap */
-import { loadProgress, PASS_MARK } from './progress.js'
+import { loadProgress, PASS_MARK, scoreText } from './progress.js'
 import { forgetEverything } from './saved-data.js'
 import { loadStars, starText } from './stars.js'
 
@@ -10,7 +10,7 @@ for (const card of document.querySelectorAll('.puzzle-card')) {
   const best = progress[card.dataset.puzzle]
   if (best === undefined) continue
   const badge = card.querySelector('.progress-badge')
-  const text = best >= PASS_MARK ? `Solved, ${best.toFixed(0)}%` : `Best ${best.toFixed(0)}%`
+  const text = `${best >= PASS_MARK ? 'Solved,' : 'Best'} ${scoreText(best, 0)}`
   const earned = stars[card.dataset.puzzle]
   badge.textContent = earned === undefined ? text : `${text} ${starText(earned)}`
   if (earned !== undefined) badge.setAttribute('aria-label', `${text}, ${earned} of 3 stars`)
