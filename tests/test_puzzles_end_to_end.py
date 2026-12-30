@@ -71,6 +71,18 @@ def test_exact_answer_scores_near_100(puzzle_name):
     assert result["user"] is not None
 
 
+@pytest.mark.parametrize("puzzle_name", PUZZLE_NAMES)
+def test_every_species_shows_up(puzzle_name):
+    # Chlorine once promised CCl4 but had no step that made CCl3, so neither ever
+    # formed, and no run of the starting species could show the last step.
+    puzzle = load_puzzle(puzzle_name)
+    result = run(puzzle_name, reactions_from_coefficients(puzzle))
+    # With published kinetics, radicals are real at far smaller amounts.
+    smallest = 1e-20 if "kinetics" in puzzle else 1e-3
+    peaks = dict(zip(result["species"], map(max, result["true"]), strict=True))
+    assert {name for name, peak in peaks.items() if peak < smallest} == set()
+
+
 @pytest.mark.parametrize("puzzle_name", MULTI_STEP_PUZZLE_NAMES)
 def test_partial_answer_scores_lower(puzzle_name):
     reactions = reactions_from_coefficients(load_puzzle(puzzle_name))
