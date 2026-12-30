@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 
-import { fillLevel, formulaHtml, formulaText, mixTint, pieceFor } from '../static/js/lab-bench.js'
+import { fillLevel, formulaHtml, formulaText, mixTint, pieceFor, showMix } from '../static/js/lab-bench.js'
 import { markerFor, markerIndices, MARKERS } from '../static/js/markers.js'
 import { roundToBands } from '../static/js/lab-paper.js'
 
@@ -31,6 +31,25 @@ test('glassware shows a little for any amount and is full from 2', () => {
   assert.ok(fillLevel(0.01) > 0.1)
   assert.equal(fillLevel(2), 1)
   assert.equal(fillLevel(10), 1)
+})
+
+test('liquids get colours that rgb(… / alpha) accepts, and none show at 0', (t) => {
+  const pieces = ['hotplate', 'Br2', 'HBr'].map((name) => {
+    const vars = {}
+    return { name, vars, style: { setProperty: (key, value) => { vars[key] = value } } }
+  })
+  const [mix, bromine, hbr] = pieces
+  globalThis.CSS = { escape: String }
+  globalThis.document = { querySelector: (selector) => pieces.find(({ name }) => selector.includes(name)) }
+  t.after(() => { delete globalThis.CSS; delete globalThis.document })
+
+  showMix([{ name: 'Br2', amount: 1 }, { name: 'HBr', amount: 0 }])
+  for (const { vars } of pieces) assert.match(vars['--rgb'], /^\d+ \d+ \d+$/) // commas can't mix with the slash
+  assert.equal(bromine.vars['--rgb'], '162 54 11')
+  assert.deepEqual([mix.hidden, bromine.hidden, hbr.hidden], [false, false, true])
+
+  showMix([{ name: 'Br2', amount: 0 }, { name: 'HBr', amount: 0 }])
+  assert.ok(mix.hidden && bromine.hidden)
 })
 
 test('markers cycle through the shapes', () => {
