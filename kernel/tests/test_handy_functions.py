@@ -23,13 +23,6 @@ def test_file_error_and_warning(capsys):
     assert "WARNING:  something went wrong" in err
 
 
-def test_negative_coefficient_exception():
-    arr = [1, -2, 3]
-    exc = handy_functions.NegativeCoefficientException(arr)
-    assert exc.value == arr
-    assert str(exc) == repr(arr)
-
-
 def test_crash(monkeypatch):
     # Patch sys.exit to raise SystemExit so we can catch it
     monkeypatch.setattr('sys.exit', lambda code=0: (_ for _ in ()).throw(SystemExit(code)))

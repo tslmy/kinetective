@@ -2,44 +2,31 @@
 Utility functions for aligning and comparing datasets (e.g., true_data and user_data).
 """
 import numpy as np
-import logging
 
-def make_same_length(job_id: str, true_data: np.ndarray, user_data: np.ndarray) -> np.ndarray:
-    """
-    Align the shape of the trueDataSet to that of the userDataSet (by extending or truncating trueDataSet).
-    """
-    logger = logging.getLogger(job_id).getChild("make_same_length")
-    if true_data.size == 0 or user_data.size == 0:
-        logger.error("            One of the datasets is empty. Cannot align shapes.")
-        return true_data
-    logger.info(
-        f"            Aligning shapes of userDataSet ({user_data.shape}) and trueDataSet ({true_data.shape})."
-    )
-    # if the trueDataSet is shorter, extend it to match the length of the userDataSet
-    if true_data.shape[1] < user_data.shape[1]:
-        length_difference = user_data.shape[1] - true_data.shape[1]
-        logger.info(
-            f"            The trueDataSet is shorter than the userDataSet, so we will extend it (by {length_difference} time steps) to match the length of the userDataSet."
-        )
-        final_concentrations = true_data[:, -1].reshape(-1, 1)
-        patch = np.repeat(final_concentrations, length_difference, axis=1)
-        true_data = np.append(
-            true_data,
-            patch,
-            axis=1,
-        )
-        logger.info(f"            The trueDataSet is now {true_data.shape}.")
-    elif true_data.shape[1] > user_data.shape[1]:
-        logger.info(
-            "            The trueDataSet is longer. Truncating it to match the length of the userDataSet."
-        )
-        true_data = true_data[:, : user_data.shape[1]]
-    return true_data
 
-def align_for_scoring(true_data: np.ndarray, user_data: np.ndarray) -> tuple:
+def make_same_length(
+    true_data: np.ndarray, user_data: np.ndarray
+) -> tuple[np.ndarray, np.ndarray]:
     """
-    Align both arrays to the same shape for scoring. Truncate to the minimum length.
-    Returns (true_data_aligned, user_data_aligned)
+    Give two runs the same length, by holding the shorter one at its last values.
+
+    A run is cut off where its curves have settled, so its last values are what it
+    stays at. Comparing only the part both have would hide the rest of the longer
+    one: a mechanism that does nothing settles at once, and would be compared with
+    the first moments of the real reaction only.
+
+    Both have time in row 0, on the same time points as far as the shorter goes.
     """
-    min_len = min(true_data.shape[1], user_data.shape[1])
-    return true_data[:, :min_len], user_data[:, :min_len]
+    length = max(true_data.shape[1], user_data.shape[1])
+    times = max(true_data, user_data, key=lambda data: data.shape[1])[0]
+
+    def extend(data: np.ndarray) -> np.ndarray:
+        missing = length - data.shape[1]
+        if missing == 0:
+            return data
+        held = np.repeat(data[:, -1:], missing, axis=1)
+        extended = np.concatenate([data, held], axis=1)
+        extended[0] = times
+        return extended
+
+    return extend(true_data), extend(user_data)

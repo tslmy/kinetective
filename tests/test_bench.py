@@ -101,10 +101,23 @@ def test_run_experiment_returns_json_and_streams_the_log():
 
 
 def test_sample_indices_keep_both_ends_and_the_first_moments():
-    indices = sample_indices(100_000, 200)
+    time = np.linspace(0.0, 100.0, 100_000)
+    run = np.array([time, np.exp(-time)])
+    indices = sample_indices(run, 200)
     assert indices[0] == 0 and indices[-1] == 99_999
-    assert len(indices) <= 201
+    assert len(indices) <= 202
     assert np.all(np.diff(indices) > 0)
     # Log-spaced picks put several points in the first thousandth of the run.
-    assert np.sum(indices < 100) >= 20
-    np.testing.assert_array_equal(sample_indices(50, 200), np.arange(50))
+    assert np.sum(time[indices] < 0.1) >= 20
+    np.testing.assert_array_equal(sample_indices(run[:, :50], 200), np.arange(50))
+
+
+def test_sample_indices_skip_the_time_before_anything_moves():
+    # The engine's points reach far closer to 0 than a log axis should.
+    time = np.concatenate([[0.0], np.geomspace(1e-12, 100.0, 10_000)])
+    slow = sample_indices(np.array([time, np.exp(-time)]), 200)
+    assert slow[0] == 0
+    assert time[slow[1]] == pytest.approx(1e-3, rel=0.01)
+    # A mix that changes at once is shown from its first change on.
+    fast = sample_indices(np.array([time, np.exp(-1e6 * time)]), 200)
+    assert 1e-10 < time[fast[1]] < 1e-8

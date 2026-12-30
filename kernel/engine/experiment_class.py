@@ -7,7 +7,6 @@ import sys, logging
 from typing import Optional
 
 import numpy as np
-import numpy.ma as ma
 from tabulate import tabulate
 
 from kernel.data import kinetics as KINETICS
@@ -52,7 +51,8 @@ class Experiment:
     # choose a range of concentration values from which the (k, k-1) are calculated
     # the average slope from the START_POINT to the END_POINT is taken to be the rate constant
     RATE_CONSTANT_EXTRACTION_START_POINT = 0.0
-    RATE_CONSTANT_EXTRACTION_END_POINT = 12.0
+    # Late enough for species made at the end of a chain of steps to show.
+    RATE_CONSTANT_EXTRACTION_END_POINT = 60.0
 
     # With published kinetics, time is rescaled so that half of the reaction is
     # over after this many time units, whatever the real speed.
@@ -60,10 +60,18 @@ class Experiment:
     # Radical concentrations can be 1e-15 of the reagents', so the solver's
     # absolute tolerance must sit far below them.
     KINETICS_ABSERR = 1.0e-30
+    # A species whose peak stays below ten times the solver's absolute tolerance
+    # is solver noise.
+    SMALLEST_PEAK_IN_ABSERR = 10.0
     # Radicals keep the Keq of each step from settling, so the plateau search
     # would always run all max_Keq_steps windows. One window, 30 half-times,
     # shows the whole reaction.
     KINETICS_MAX_KEQ_STEPS = 1
+    # Radicals poured into the mix are gone within 1e-10 of a half-time, long
+    # before the first evenly spaced point, and the fit integrates over the
+    # points. So this many of them crowd log-spaced towards time 0, from here.
+    KINETICS_EARLY_STEPS = 4000
+    KINETICS_FIRST_TIME = 1.0e-12
     # Passes of the weighted fit in fit_rate_constants_with_known_Keq.
     KNOWN_KEQ_FIT_PASSES = 6
     # A species whose peak stays below this fraction of the largest peak counts
@@ -137,6 +145,7 @@ class Experiment:
         stiff = self.kinetics is not None if stiff is None else stiff
         self.abserr = Experiment.KINETICS_ABSERR if stiff else Experiment.abserr
         self.stiff = stiff
+        self.smallest_peak = Experiment.SMALLEST_PEAK_IN_ABSERR * self.abserr
         self.max_Keq_steps = (
             Experiment.KINETICS_MAX_KEQ_STEPS if stiff else Experiment.max_Keq_steps
         )
@@ -194,35 +203,6 @@ class Experiment:
         # make sure that none of the energies are NaN or +/- infinity
         assert np.all(np.isfinite(self.species_energy_array))
 
-    # an experiment object can represent a "true/real world" experiment, or a "solution/proposed/conceptual" experiment
-    # a conceptual experiment has the need to add or remove elementary reactions from the experiment object
-    #
-    # I'm not 100% sure why i dont have an add_rxn function at the moment... I will find out in the future
-    def remove_rxn(self, reaction_number):
-
-        # logger.info("Before delete", self.coefficient_array.shape, self.reactant_coefficient_array.shape, self.product_coefficient_array.shape)
-
-        # remove the associated data
-        self.coefficient_array = np.delete(
-            self.coefficient_array, reaction_number, axis=0
-        )
-        self.reactant_coefficient_array = np.delete(
-            self.reactant_coefficient_array, reaction_number, axis=0
-        )
-        self.product_coefficient_array = np.delete(
-            self.product_coefficient_array, reaction_number, axis=0
-        )
-
-        # logger.info("After delete", self.coefficient_array.shape, self.reactant_coefficient_array.shape, self.product_coefficient_array.shape)
-
-        # recalculate the energies of the reactants and the products
-        # this is necessary to "refill/rebuild" the self.reactant_energy_array and self.product_energy_array so that they are the appropriate size
-        self.number_of_reactions -= 1
-        self.find_Er()
-        self.find_Ep()
-
-        # logger.info("Had to delete reaciton " + str(reaction_number+1))
-
     # this method  is invoked when str() is called on an experiment_class object
     def __str__(self):
         user_ouput = "This is an instance of an experiment class object"
@@ -261,6 +241,23 @@ class Experiment:
             np.maximum(self.reactant_energy_array, self.product_energy_array),
             Ea_scaling_factor,
         )
+
+    def time_points(self, start_time: float) -> np.ndarray:
+        """The times at which to solve one step_size of the reaction from `start_time`."""
+        if not self.stiff:
+            return np.linspace(
+                start_time, start_time + self.step_size, num=self.num_steps
+            )
+        late = np.linspace(
+            0.0, self.step_size, num=self.num_steps - self.KINETICS_EARLY_STEPS
+        )
+        early = np.geomspace(
+            self.KINETICS_FIRST_TIME,
+            late[1],
+            num=self.KINETICS_EARLY_STEPS,
+            endpoint=False,
+        )
+        return start_time + np.concatenate([late[:1], early, late[1:]])
 
     def light_change(self, conc: np.ndarray):
         """d[species]/dt from the lit lamp alone, in this experiment's time units."""
@@ -379,6 +376,9 @@ class Experiment:
         logger.debug("               Finding Keq array empirically...")
         # Select a point in the reaction profile which is approximately the beginning of the 'plateau'.
         initial_timestep = self.find_flat_region(job_id, remove=False)
+        # Without a plateau, the last moment is the closest to equilibrium.
+        if initial_timestep == 0:
+            initial_timestep = -1
         # Calculate the average of each chemical species over this 'plateau'.
         # This is the concentration at equilibrium. ['S1'mean, 'S2'mean, ...., 'Sa'mean]
         concentrations = np.nanmean(self.reaction_profile[initial_timestep:], axis=0)
@@ -457,9 +457,7 @@ class Experiment:
             # if the time_array is not empty then we want to continue from the end of it, otherwise start at 0
             start_time = self.time_array[-1] if (self.time_array is not None) else 0
             # generate time points over which the odeint solves the coupled ode's, i need refactor this part to be a lot cleaner
-            self.time_slicee = np.linspace(
-                start_time, start_time + Experiment.step_size, num=Experiment.num_steps
-            )
+            self.time_slicee = self.time_points(start_time)
 
             # solve the couple ode's, with or with extra output
             if diagnostic_output:
@@ -486,6 +484,8 @@ class Experiment:
                 )
                 if not solution.success:
                     logger.error("The ODE solver failed: %s", solution.message)
+                # It stops early if it failed; keep what it solved.
+                self.time_slicee = solution.t
                 ode_solution = solution.y.T
             else:
                 ode_solution = odeint(
@@ -646,9 +646,8 @@ class Experiment:
               facilitate matrix operations.
             - The equilibrium constant (Keq) is determined experimentally and used to compute the Q value,
               which represents the reaction quotient.
-            - The method constructs matrices (A, M, X) to solve for the rate constants using eigenvalue
-              decomposition and matrix inversion.
-            - Negative rate constants are checked and an exception is raised if any are found.
+            - The method constructs matrices (A, M, X), which fit_from_plateau_jointly solves for the
+              rate constants.
         """
         logger = logging.getLogger(job_id).getChild("get_matrix_rate_solution")
         # get the concentration values and trim the dSdt to match the sample size
@@ -899,18 +898,29 @@ class Experiment:
             f" That's {num_samples} points sampled from {N} time-steps available."
         )
         sampled_profile = self.reaction_profile[::stride]
-        has_flat_region = False
-        for i in range(1, len(sampled_profile)):
-            if np.allclose(sampled_profile[i], sampled_profile[i - 1], atol=threshold):
-                has_flat_region = True
-                break
-        if not has_flat_region:
+        # The curves may also hold still for a while before anything happens, so
+        # look for the last change, not for the first two samples alike.
+        changes = [
+            i
+            for i in range(1, len(sampled_profile))
+            if not np.allclose(
+                sampled_profile[i], sampled_profile[i - 1], atol=threshold
+            )
+        ]
+        if changes and changes[-1] == len(sampled_profile) - 1:
             logger.info("               No flat region found in the reaction profile.")
             return 0
-        cutoff = stride * i
+        if changes:
+            cutoff = stride * (changes[-1] + 1)
+        else:
+            # Nothing ever happens: keep the first bit of the run.
+            first_bit = (self.time_array[-1] - self.time_array[0]) / num_samples
+            cutoff = max(
+                1, int(np.searchsorted(self.time_array, self.time_array[0] + first_bit))
+            )
         logger.info(
-            f"               Concentrations approximately reach equilibrium at {i / len(sampled_profile) * 100:.2f}% "
-            f"of the calculated length (time-step: {i}). Cutting off the reaction profile at {cutoff} time-steps."
+            f"               Concentrations approximately reach equilibrium at {cutoff / N * 100:.2f}% "
+            f"of the calculated length. Cutting off the reaction profile at {cutoff} time-steps."
         )
         if remove:
             self.time_array = self.time_array[:cutoff]
@@ -944,85 +954,40 @@ def fit_from_plateau_jointly(
 
     The experiments share a mechanism and a temperature but start from different
     mixes. Each Keq comes from the plateaus (plateau_equilibrium_constants); the
-    forward rate constants solve the summed normal equations of every experiment,
-    with a matrix-based approach. Every model gets the same rate constants.
+    forward rate constants solve the summed normal equations of every experiment.
+    Every model gets the same rate constants.
+
+    No rate constant can be negative: a step that could only help by running
+    backwards in time gets 0 and changes nothing.
 
     Returns a (number_of_reactions, 2) array of forward and backward rate constants.
-    Raises HANDY.NegativeCoefficientException if any of them come out negative.
     """
     logger = logging.getLogger(job_id).getChild("get_matrix_rate_solution")
-    number_of_reactions = models[0].number_of_reactions
     emKeq = plateau_equilibrium_constants(models, job_id)
     systems = [model.mass_action_system(emKeq, job_id) for model in models]
     M = sum(system[0] for system in systems)
     X = sum(system[1] for system in systems)
-    # logger.info("M: \n" + str(M))
-    # calculate the eigenvalues and eigenvectors
-    if np.all(np.transpose(M) == M):
-        logger.info("			We just confirmed that M is symmetric.")
-        e_values, e_vectors = np.linalg.eigh(M)
-    else:
-        logger.info(
-            "			Uh Oh, M doesn't seem to be symmetric, do we have a problem?"
-        )
-        e_values, e_vectors = np.linalg.eig(M)
-
-    # logger.info("\nEigenvectors\n" + str(e_vectors)
-    # 	+ "\nEigenvalues\n"  + str(e_values))
-
-    # check if eigenvectors are singular
-    # if not then we should be able to check if they are correct
-    if np.linalg.det(e_vectors) == 0:
-        logger.info("			P is singular, (determinant = 0)")
-    else:
-        temp = e_vectors * np.transpose(e_vectors)
-
-        logger.info(
-            "			We check that P-1AP = Eigenvalues"
-            + "\n"
-            + str(np.diag(np.linalg.inv(e_vectors) * M * e_vectors))
-            + "\n"
-            + "Check e_vectors*transpose(e_vectors) = I (the identity matrix)"
-            + "\n"
-            + str(temp)
-        )
-
-    # calculate the inverse of the M matrix
-    M_inverse = np.zeros((number_of_reactions, number_of_reactions), dtype=float)
-    masked_e_values = ma.masked_less(
-        e_values, Experiment.EIGENVALUE_TOLERANCE
-    )  # mask any values less than our tolerance parameter
-
-    # logger.info("Eval shape: " + str(e_values.shape)
-    # 	+ "\n Evals: " + HANDY.np_repr(e_values)
-    # 	+ "\n Masked eval shape: " + str(masked_e_values.shape)
-    # 	+ "\n Masked evals: " + HANDY.np_repr(masked_e_values))
-    for a in range(number_of_reactions):
-        for b in range(number_of_reactions):
-            M_inverse[a, b] = np.sum(
-                e_vectors[a, :] * e_vectors[b, :] / masked_e_values
-            )
-
-    M_inverse = np.nan_to_num(M_inverse)
-    # print out the forward rate constants
-    f_guess = np.asarray(M_inverse @ X)
-    b_guess = f_guess / emKeq[:, np.newaxis]
+    # A step that runs in no experiment stays at 0: nothing shows its rate.
+    seen = np.diag(M) > 0
+    f_guess = np.zeros(len(emKeq))
+    b_guess = np.zeros(len(emKeq))
+    # With M = V diag(w) V^T, M f = X are the normal equations of a smaller
+    # least-squares problem, which can be solved for f >= 0. Steps that only
+    # repeat what others do have w near 0.
+    e_values, e_vectors = np.linalg.eigh(M[np.ix_(seen, seen)])
+    usable = e_values > Experiment.EIGENVALUE_TOLERANCE
+    roots = np.sqrt(e_values[usable])
+    basis = e_vectors[:, usable].T
+    f_guess[seen], _ = nnls(basis * roots[:, None], (basis @ X[seen, 0]) / roots)
+    b_guess[seen] = f_guess[seen] / emKeq[seen]
     for model in models:
-        model.reactant_rate_constants = np.nan_to_num(f_guess.flatten())
-        model.product_rate_constants = np.nan_to_num(b_guess.flatten())
-
+        model.reactant_rate_constants = f_guess
+        model.product_rate_constants = b_guess
     logger.info(
-        f"			reactant rate constants: {f_guess.flatten()}\n"
-        f"           product rate constants: {b_guess.flatten()}"
+        f"			reactant rate constants: {f_guess}\n"
+        f"           product rate constants: {b_guess}"
     )
-    rate_constant_array = np.concatenate((f_guess, b_guess), axis=1)
-    # now we check for negative rate constants
-    check = np.all(np.less(rate_constant_array, 0.0), axis=1)
-    if np.any(check):
-        sys.stdout.flush()
-        raise HANDY.NegativeCoefficientException(check)
-
-    return rate_constant_array
+    return np.column_stack([f_guess, b_guess])
 
 
 def fit_with_known_Keq_jointly(

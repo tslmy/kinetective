@@ -9,7 +9,6 @@ import logging
 from typing import Optional
 from tabulate import tabulate
 from . import experiment_class
-from . import handy_functions as HANDY
 import numpy as np
 
 from ..data import (
@@ -113,10 +112,14 @@ def run_true_experiment(
         '            True model successfully constructed: \n%s\n            For `K_eq`, use the "theoretical" value, since this is a source-of-truth experiment. (The "theoretical" and the "empirical" values should match, though.)',
         table,
     )
-    # Return a 2D array with the first column being timestamps and the rest being the concentrations of each species.
-    return np.transpose(
-        np.column_stack([true_model.time_array, true_model.reaction_profile])
+    # The solver leaves traces of species that nothing makes. Left in, they would
+    # count in the score as much as a real species, and in the fit as evidence.
+    peaks = np.abs(true_model.reaction_profile).max(axis=0)
+    profile = np.where(
+        peaks < true_model.smallest_peak, 0.0, true_model.reaction_profile
     )
+    # Return a 2D array with the first column being timestamps and the rest being the concentrations of each species.
+    return np.transpose(np.column_stack([true_model.time_array, profile]))
 
 
 def preequilibrate_reagent(
@@ -245,7 +248,7 @@ def run_proposed_experiment(
     kinetics: Optional[kinetics_module.Kinetics] = None,
     seconds_per_time_unit: Optional[float] = None,
     puzzle_coefficient_array: Optional[np.ndarray] = None,
-) -> Optional[np.ndarray]:
+) -> np.ndarray:
     """
     Fit the player's mechanism to the true curves in `data`, then simulate it.
 
@@ -278,7 +281,7 @@ def run_proposed_experiments(
     seconds_per_time_unit: Optional[list[Optional[float]]] = None,
     puzzle_coefficient_array: Optional[np.ndarray] = None,
     run_kinetics: Optional[list[Optional[kinetics_module.Kinetics]]] = None,
-) -> list[Optional[np.ndarray]]:
+) -> list[np.ndarray]:
     """
     Fit the player's mechanism to several runs at once, then simulate each run.
 
@@ -291,8 +294,7 @@ def run_proposed_experiments(
     seconds. A step that is a true step takes on its published third bodies, from
     `puzzle_coefficient_array`. `run_kinetics[i]`, if given, is run i's own
     kinetics: when its lamp was lit, a light-driven step the player named runs at
-    the lamp's known rate in that run. Returns the player's curves per run, or a
-    list of None if their mechanism could not be fitted.
+    the lamp's known rate in that run. Returns the player's curves per run.
     """
     logger = logging.getLogger(job_id).getChild("run_proposed_experiment")
     models = [
@@ -327,8 +329,8 @@ def run_proposed_experiments(
             time_scales=[unit or 1.0 for unit in units],
             job_id=job_id,
         )
-    elif not fit_from_plateau(job_id, models):
-        return [None] * len(models)
+    else:
+        experiment_class.fit_from_plateau_jointly(models, job_id)
     return [
         simulate_proposed_model(job_id, model, condition, solution, diag=diag)
         for model, condition in zip(models, conditions)
@@ -383,66 +385,3 @@ def simulate_proposed_model(
     return np.transpose(
         np.column_stack([proposed_model.time_array, proposed_model.reaction_profile])
     )
-
-
-def fit_from_plateau(
-    job_id: str, models: list[experiment_class.Experiment]
-) -> bool:
-    """
-    Fit the proposed models' shared rate constants, taking each Keq from the
-    plateaus of the true curves. Drops one unstable reaction if needed; False if
-    that fails. The models are one mechanism in different runs.
-    """
-    logger = logging.getLogger(job_id).getChild("run_proposed_experiment")
-    try:
-        # try to find the rate constants
-        rate_constants = experiment_class.fit_from_plateau_jointly(models, job_id)
-        logger.debug("Rate Constants: %s", rate_constants)
-    # try to handle bad rate constants
-    except HANDY.NegativeCoefficientException as u_error:
-        bad_rxn = np.flatnonzero(u_error.value)
-
-        # if more than one reaction has forward and backward rate constants of negative value then crash
-        if bad_rxn.size > 1:
-
-            logger.info(
-                "An issue has been detected. Reactions "
-                + str(bad_rxn + 1)
-                + " are unstable.\n Cannot proceed with user reaction, input new reaction."
-            )
-            return False
-        # if only one reaction is 'bad' then try to remove it and solve again
-        elif bad_rxn.size == 1:
-            # Removing the only proposed reaction would leave nothing to simulate.
-            if models[0].number_of_reactions == 1:
-                logger.info(
-                    "An issue has been detected. Your only reaction is unstable.\n"
-                    " Cannot proceed with user reaction, input new reaction."
-                )
-                return False
-
-            logger.info(
-                "An issue has been detected. Reaction "
-                + str(bad_rxn[0] + 1)
-                + " is unstable. \n Trying to correct simulation by removing reaction."
-            )
-            try:
-                for model in models:
-                    model.remove_rxn(bad_rxn[0])
-
-                # try to find the rate constants again
-                rate_constants = experiment_class.fit_from_plateau_jointly(
-                    models, job_id
-                )
-
-            # if we fail again then crash
-            except HANDY.NegativeCoefficientException:
-                logger.error(
-                    "Another issue has been detected. Reaction "
-                    + str(bad_rxn[0] + 1)
-                    + " is unstable. \n Cannot proceed, crashing."
-                )
-                return False
-
-        # completed try successfully
-    return True
