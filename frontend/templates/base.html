@@ -3,15 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script>
-      // The gas lamp is the theme (see static/js/lamp.js). Set it before the page
-      // is drawn, so a dark page doesn't flash white.
-      try {
-        var lamp = localStorage.getItem('kinetective-lamp')
-      } catch (e) {}
-      var lit = lamp ? lamp === 'lit' : !matchMedia('(prefers-color-scheme: dark)').matches
-      document.documentElement.setAttribute('data-bs-theme', lit ? 'light' : 'dark')
-    </script>
+    <script src="{{ asset('static/js/color-mode.js') }}"></script>
     <!-- Every module, imported from a page or another module, by a URL that
          changes with its contents (see asset_urls in build.py). -->
     <script type="importmap">
@@ -66,9 +58,11 @@
             </li>
           </ul>
           <div class="nav-item ms-md-auto me-lg-3 my-2 my-lg-0">
-            <button type="button" class="btn btn-sm btn-outline-secondary" id="lampSwitch" aria-pressed="true" title="The gas lamp over the bench: the page's light and dark look">
-              Gas lamp <span class="lamp-state">lit</span>
-            </button>
+            <select class="form-select w-auto" id="colorMode" aria-label="Light or dark mode" autocomplete="off">
+              <option value="light">Light mode</option>
+              <option value="dark">Dark mode</option>
+              <option value="auto">Same as system</option>
+            </select>
           </div>
           <div class="nav-item">
             <a class="nav-link" href="https://github.com/tslmy/kinetective">
@@ -86,7 +80,6 @@
     ></script>
     <script src="https://cdn.jsdelivr.net/npm/sortablejs@{{ versions.sortablejs }}/Sortable.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/cheet.js@{{ versions.cheet }}/cheet.min.js"></script>
-    <script type="module" src="{{ asset('static/js/lamp.js') }}"></script>
     {% block scripts %}{% endblock %}
   </body>
 </html>

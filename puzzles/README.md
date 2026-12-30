@@ -32,11 +32,11 @@ example. In short:
   in J/mol; `type: three-body` with `efficiencies` where the source has them;
   `type: falloff` with `low-P-rate-constant`, `high-P-rate-constant` and `Troe`).
   List only efficiencies of the puzzle's own species.
-- `light` (optional): steps the bench's gas lamp drives, such as
-  `{"splits": "Br2", "into": ["Br", "Br"], "rate": 0.1}`. While the lamp is lit,
+- `light` (optional): steps the bench's lamp drives, such as
+  `{"splits": "Br2", "into": ["Br", "Br"], "rate": 0.1}`. While the lamp is on,
   the species splits at `rate` per second, one way only. The rate is the lamp's
-  brightness, which we choose; it is not from the literature. The lamp is the
-  page's light and dark theme, and each run records whether it was lit.
+  brightness, which we choose; it is not from the literature. Each run
+  records whether the lamp was on.
 
 An amount of 1 is a partial pressure of 1 bar. Time is rescaled per experiment so
 that half of the reaction is over at 10 time units; the charts show seconds. The

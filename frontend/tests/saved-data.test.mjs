@@ -7,7 +7,6 @@ import { countPlot, loadPlots } from '../static/js/plots.js'
 import { loadProgress, recordScore } from '../static/js/progress.js'
 import { forgetEverything, forgetPuzzle } from '../static/js/saved-data.js'
 import { loadStars, recordStars } from '../static/js/stars.js'
-import { storedLamp, storeLamp } from '../static/js/lamp.js'
 import { startTourOnFirstVisit } from '../static/js/tour.js'
 
 /** localStorage in memory, with the length and key() that a full reset walks. */
@@ -35,7 +34,7 @@ const played = () => {
     recordScore(storage, puzzle, 97)
     recordStars(storage, puzzle, 2)
   }
-  storeLamp(storage, false)
+  storage.setItem('kinetective-color-mode', 'dark')
   // The tour's first visit notes that it was seen; driver.js is stood in for.
   globalThis.driver = { js: { driver: () => ({ drive: () => {} }) } }
   startTourOnFirstVisit(storage, false)
@@ -51,13 +50,13 @@ test('starting a puzzle over forgets its runs, plots, hints, score and stars, an
   assert.equal(loadHints(storage, 'Bromine'), 0)
   assert.equal(loadProgress(storage).Bromine, undefined)
   assert.equal(loadStars(storage).Bromine, undefined)
-  // The other puzzle, the lamp and the tour stay.
+  // The other puzzle, the color mode and the tour stay.
   assert.equal(loadRuns(storage, 'Ethane').length, 1)
   assert.equal(loadPlots(storage, 'Ethane').length, 1)
   assert.equal(loadHints(storage, 'Ethane'), 2)
   assert.equal(loadProgress(storage).Ethane, 97)
   assert.equal(loadStars(storage).Ethane, 2)
-  assert.equal(storedLamp(storage, false), false)
+  assert.equal(storage.getItem('kinetective-color-mode'), 'dark')
   assert.equal(storage.getItem('kinetective-tour-seen'), '1')
   assert.equal(storage.getItem('another-site-setting'), 'keep me')
 })
@@ -66,7 +65,7 @@ test('starting the last played puzzle over leaves no empty records behind', () =
   const storage = played()
   forgetPuzzle(storage, 'Bromine')
   forgetPuzzle(storage, 'Ethane')
-  assert.deepEqual(Object.keys(storage.items).sort(), ['another-site-setting', 'kinetective-lamp', 'kinetective-tour-seen'])
+  assert.deepEqual(Object.keys(storage.items).sort(), ['another-site-setting', 'kinetective-color-mode', 'kinetective-tour-seen'])
 })
 
 test('starting a puzzle that was never played over changes nothing', () => {

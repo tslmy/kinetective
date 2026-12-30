@@ -14,9 +14,9 @@ test('a run is described by what went in and how hot', () => {
   assert.equal(describeRun([{ name: 'X', amount: 0 }], 300), 'Nothing at 300 K')
 })
 
-test('a run says whether the gas lamp was lit', () => {
-  assert.equal(describeRun([{ name: 'Br2', amount: 1 }], 500, true), 'Br2 1 at 500 K, lamp lit')
-  assert.equal(describeRun([{ name: 'Br2', amount: 1 }], 500, false), 'Br2 1 at 500 K, lamp out')
+test('a run says whether the lamp was on', () => {
+  assert.equal(describeRun([{ name: 'Br2', amount: 1 }], 500, true), 'Br2 1 at 500 K, lamp on')
+  assert.equal(describeRun([{ name: 'Br2', amount: 1 }], 500, false), 'Br2 1 at 500 K, lamp off')
 })
 
 const fast = { time: [0, 1, 2], true: [[1, 0.5, 0.4], [0, 0.5, 0.6]] }

@@ -10,7 +10,7 @@ const overview = {
 }
 const species = {
   element: '#speciesRow',
-  popover: { title: 'The bench', description: 'Each species has its own instrument. Species marked <b>start</b> go into the mix: set how much on its display, and how cold it is kept on its tag. You can also add some of any other species. The hot plate sets the temperature of the mix, and the lamp lights it.' }
+  popover: { title: 'The bench', description: 'Each species has its own instrument. Species marked <b>start</b> go into the mix: set how much on its display, and how cold it is kept on its tag. You can also add some of any other species. The hot plate sets the temperature of the mix, and the lamp shines on it.' }
 }
 const results = {
   element: '#results',

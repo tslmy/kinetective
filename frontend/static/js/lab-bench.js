@@ -144,18 +144,18 @@ export function hotPlate () {
     </div>`
 }
 
-/** The lamp over the mix. Its switch is the page's lamp switch: light and dark look, and light for photochemistry. */
+/** The lamp that shines on the mix, for the reactions light drives (see lamp.js). It starts on. */
 export function lamp () {
   const art = ART.bench['lamp-on']
   return `
     <div class="piece piece-lamp" style="${pieceStyle(art)}">
       <div class="piece-art">
-        <div class="lamp-lit">${picture('lamp-on', true)}</div>
-        <div class="lamp-out">${picture('lamp-off', true)}</div>
-        <button type="button" class="switch" data-lamp-switch aria-pressed="true" style="${rect(art.controls.switch)}" title="The lamp over the mix: light drives some reactions, and it is the page's light or dark look">
+        <div class="lamp-on">${picture('lamp-on', true)}</div>
+        <div class="lamp-off">${picture('lamp-off', true)}</div>
+        <button type="button" class="switch" aria-pressed="true" style="${rect(art.controls.switch)}" title="The lamp on the mix: light drives some reactions">
           <span class="visually-hidden">Lamp</span>
         </button>
-        <span class="tag" style="top:${TAGS.lamp.name}%">Lamp <span class="lamp-state">lit</span></span>
+        <span class="tag" style="top:${TAGS.lamp.name}%">Lamp <span class="lamp-state">on</span></span>
       </div>
     </div>`
 }

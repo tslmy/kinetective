@@ -1,33 +1,11 @@
-// The gas lamp over the bench is the page's light and dark theme (Bootstrap's
-// colour modes). In most puzzles it only changes the look. A puzzle whose
-// kinetics list light-driven steps runs them only while the lamp is lit; the
-// lamp is read when a run starts.
+// The lamp on the bench shines on the mix. A puzzle whose kinetics list
+// light-driven steps runs them only while the lamp is on; the lamp is read when a
+// run starts. Like the rest of the bench it starts afresh with each visit, on.
 
-const KEY = 'kinetective-lamp'
 const DAY = 24 * 60 * 60
 
-/** The game's free hint when a run in the dark goes nowhere. */
-export const DIM_HINT = '“Rather dim in here.” (Free: it is about the lamp, not the chemistry.)'
-
-/** Whether the lamp is lit: as last set in this browser, else lit unless the system prefers dark. */
-export function storedLamp (storage, prefersDark) {
-  let stored = null
-  try {
-    stored = storage.getItem(KEY)
-  } catch {
-    // Storage blocked: fall back to the system setting.
-  }
-  return stored ? stored === 'lit' : !prefersDark
-}
-
-/** Remember the lamp for the next page. */
-export function storeLamp (storage, lit) {
-  try {
-    storage.setItem(KEY, lit ? 'lit' : 'out')
-  } catch {
-    // The lamp just isn't remembered.
-  }
-}
+/** The game's free hint when a run without the lamp goes nowhere. */
+export const LAMP_HINT = '“This mix could use some light.” (Free: it is about the lamp, not the chemistry.)'
 
 /** Seconds until a run has made half of its total change, summed over species. */
 export function halfTime ({ time, true: rows }) {
@@ -37,38 +15,22 @@ export function halfTime ({ time, true: rows }) {
 }
 
 /**
- * Whether the game should mention the lamp: it was out, the puzzle has steps that
+ * Whether the game should mention the lamp: it was off, the puzzle has steps that
  * light drives, and half of the run took over a day.
  */
-export function tooDim (puzzle, lit, result) {
+export function needsLamp (puzzle, lampOn, result) {
   const light = puzzle.kinetics?.light ?? []
-  return !lit && light.length > 0 && result.time_unit === 's' && halfTime(result) > DAY
+  return !lampOn && light.length > 0 && result.time_unit === 's' && halfTime(result) > DAY
 }
 
-/** The lamp as the page shows it now. */
-export const lampIsLit = () => document.documentElement.getAttribute('data-bs-theme') !== 'dark'
+/** The lamp's switch, on the play page's bench; whether it is pressed is whether the lamp is on. */
+export const LAMP_SWITCH = '.piece-lamp .switch'
 
-/** The lamp's switches: the one in the navigation bar, and the lamp's own on the play page's bench. */
-export const LAMP_SWITCHES = '#lampSwitch, [data-lamp-switch]'
+export const lampIsOn = () => document.querySelector(LAMP_SWITCH).getAttribute('aria-pressed') === 'true'
 
-/** Light or put out the lamp: set the theme, the switches and their labels, and remember it. */
-export function setLamp (lit) {
-  document.documentElement.setAttribute('data-bs-theme', lit ? 'light' : 'dark')
-  for (const button of document.querySelectorAll(LAMP_SWITCHES)) {
-    button.setAttribute('aria-pressed', String(lit))
-  }
-  for (const state of document.querySelectorAll('.lamp-state')) {
-    state.textContent = lit ? 'lit' : 'out'
-  }
-  storeLamp(window.localStorage, lit)
-}
-
-// In a browser, wire up the switches, including ones a page adds later (the
-// play page draws its lamp once the puzzle has loaded). base.html already set
-// the theme before the page was drawn, so there is no flash.
-if (typeof document !== 'undefined') {
-  document.addEventListener('click', (event) => {
-    if (event.target.closest(LAMP_SWITCHES)) setLamp(!lampIsLit())
-  })
-  if (document.querySelector(LAMP_SWITCHES)) setLamp(lampIsLit())
+/** Turn the lamp on or off; lab.css shows it by the switch's state. */
+export function toggleLamp () {
+  const on = !lampIsOn()
+  document.querySelector(LAMP_SWITCH).setAttribute('aria-pressed', String(on))
+  document.querySelector('.lamp-state').textContent = on ? 'on' : 'off'
 }

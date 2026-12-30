@@ -3,8 +3,8 @@
  * inputs over their displays, an analyzer on a monitor, a notebook on the desk
  * and a printed review report. The pictures come from art/ (Blender); see
  * art/README.md. Text uses Atkinson Hyperlegible, made for low-vision readers.
- * The lamp out (Bootstrap's dark mode) dims the room; the monitor's screen and
- * the paper stay light, as they would.
+ * Dark mode only changes the page around the lab: the bench, the monitor and the
+ * desk look the same in both.
  */
 
 .lab {
@@ -13,14 +13,14 @@
   --line: #d3d9e0;
   --accent: #1d4ed8;
   --clear: "Atkinson Hyperlegible", Inter, system-ui, sans-serif;
-  --room: #e9ebee;
-  --u: 12.75px; /* px per cm on the bench: the instruments' − and + keys are 44 px apart at this scale */
+  --page: #e9ebee;
+  --u: calc(550px / 43); /* px per cm on the bench: a 43 cm shelf is whole pixels high, and the − and + keys are 44 px apart */
 
   font-family: var(--clear);
   font-size: 1rem;
   line-height: 1.5;
   color: var(--ink);
-  background: var(--room);
+  background: var(--page);
   padding-bottom: 3.5rem;
 }
 
@@ -28,7 +28,7 @@
   --ink: #e5e9f0;
   --ink-2: #b8c1cf;
   --line: #334155;
-  --room: #11161d;
+  --page: #11161d;
 }
 
 .lab h1,
@@ -84,20 +84,8 @@
   min-height: 44px;
 }
 
-.navbar .btn {
+.navbar .form-select {
   min-height: 44px;
-}
-
-/* The site's outline grey is 3.7:1 on the bar's paper colour and 3.5:1 on its
- * dark green; a darker grey in light and a lighter grey in dark both read. */
-[data-bs-theme="light"] #lampSwitch {
-  --bs-btn-color: #4b5563;
-  --bs-btn-border-color: #4b5563;
-}
-
-[data-bs-theme="dark"] #lampSwitch {
-  --bs-btn-color: #c4c9cf;
-  --bs-btn-border-color: #c4c9cf;
 }
 
 /* ---------- Header ---------- */
@@ -231,7 +219,7 @@
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  column-gap: calc(var(--u) * 1.5);
+  gap: 0 calc(var(--u) * 1.5);
   padding: 0 calc(var(--u) * 1.5);
   background-image: url("../img/lab/backdrop.webp");
   background-size: calc(var(--bd-w) * var(--u)) calc(var(--bd-h) * var(--u));
@@ -271,30 +259,39 @@
   height: 100%;
 }
 
-/* The lamp out dims the room, not the displays or the name tags. */
-[data-bs-theme="dark"] .shelf {
-  background-image:
-    linear-gradient(rgb(0 0 0 / 45%), rgb(0 0 0 / 45%)),
-    url("../img/lab/backdrop.webp");
+/* The hot plate and the lamp wrap together, so the lamp stays by the mix. */
+.mix-station {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0 calc(var(--u) * 1.5);
 }
 
-[data-bs-theme="dark"] .piece-pic img {
-  filter: brightness(0.55) saturate(0.85);
-}
-
-[data-bs-theme="dark"] .lamp-out .piece-pic img {
-  filter: brightness(0.7) saturate(0.85);
-}
-
-.lamp-lit,
-.lamp-out {
+.lamp-on,
+.lamp-off {
   position: absolute;
   inset: 0;
 }
 
-[data-bs-theme="dark"] .lamp-lit,
-[data-bs-theme="light"] .lamp-out {
+.piece-lamp:has(.switch[aria-pressed="true"]) .lamp-off,
+.piece-lamp:has(.switch[aria-pressed="false"]) .lamp-on {
   display: none;
+}
+
+/* The lamp on: a cone of light from inside the lamp's head, to the right of
+ * the hot plate, down over the flask to the worktop's edge. Colour dodge
+ * brightens what is under it, as light does, and leaves the rest alone. */
+.mix-station:has(.switch[aria-pressed="true"]) .piece-hotplate::after {
+  --from: calc(var(--u) * 39.5) calc(var(--u) * 13.1);
+
+  content: "";
+  position: absolute;
+  inset: 0 calc(var(--u) * -9) calc(var(--u) * 1.2) calc(var(--u) * -8);
+  background: conic-gradient(from 180deg at var(--from), transparent 12deg, rgb(62 58 52) 48deg 72deg, transparent 98deg);
+  -webkit-mask: radial-gradient(circle at var(--from), #000 30%, transparent calc(var(--u) * 39));
+  mask: radial-gradient(circle at var(--from), #000 30%, transparent calc(var(--u) * 39));
+  mix-blend-mode: color-dodge;
+  pointer-events: none;
 }
 
 /* Liquid in a bottle or flask, drawn in the glass's inside (a mask rendered
@@ -479,10 +476,6 @@
   box-shadow: 0 1px 2px rgb(15 23 42 / 8%), 0 10px 30px rgb(15 23 42 / 10%);
 }
 
-[data-bs-theme="dark"] .analyzer {
-  background: linear-gradient(#1b222b, #141a21);
-}
-
 .monitor {
   max-width: 1180px;
   margin: 0 auto;
@@ -504,10 +497,6 @@
   mix-blend-mode: screen;
   opacity: 0.1;
   pointer-events: none;
-}
-
-[data-bs-theme="dark"] .glass {
-  opacity: 0.04;
 }
 
 .monitor-stand {
@@ -853,10 +842,6 @@
   box-shadow: 0 1px 2px rgb(15 23 42 / 8%), 0 10px 30px rgb(15 23 42 / 10%);
 }
 
-[data-bs-theme="dark"] .desk {
-  background: #1a1d22;
-}
-
 /* A sheet: the top slice and the bottom slice of its picture, with the middle
  * band repeating between them (see lab-paper.js). Padding keeps the writing
  * on the paper, off the cover and the clip. */
@@ -905,10 +890,6 @@
 
 .report {
   --paper-lift: 0;
-}
-
-[data-bs-theme="dark"] .paper {
-  filter: brightness(0.86);
 }
 
 .lab .paper h2,

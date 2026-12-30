@@ -1,8 +1,7 @@
 /*
  * A Victorian lab: Bootstrap's own colour variables, set to
  * parchment and ink, with brass for links and Caslon for headings. Bootstrap's
- * dark mode (the lamp out, where the site has that switch) gets the bench at
- * night instead.
+ * dark mode gets a dark green instead.
  */
 :root,
 [data-bs-theme="light"] {
@@ -42,7 +41,7 @@ h1, h2, h3, h4, .display-4, .navbar-brand, .modal-title, .card-title {
   font-family: "Libre Caslon Text", Georgia, "Times New Roman", serif;
 }
 
-/* Buttons, ticks and badges in bottle green by day and brass at night. */
+/* Buttons, ticks and badges in bottle green, or brass in dark mode. */
 :root,
 [data-bs-theme="light"] {
   --ck-accent: #1f5c4f;
@@ -163,7 +162,7 @@ h1, h2, h3, h4, .display-4, .navbar-brand, .modal-title, .card-title {
   color: var(--bs-warning-text-emphasis);
 }
 
-/* The GitHub mark is black; light it up when the lamp is out. */
+/* The GitHub mark is black; light it up in dark mode. */
 [data-bs-theme="dark"] .github-mark {
   filter: invert(1);
 }
