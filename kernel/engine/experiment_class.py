@@ -965,8 +965,8 @@ def fit_from_plateau_jointly(
     logger = logging.getLogger(job_id).getChild("get_matrix_rate_solution")
     emKeq = plateau_equilibrium_constants(models, job_id)
     systems = [model.mass_action_system(emKeq, job_id) for model in models]
-    M = sum(system[0] for system in systems)
-    X = sum(system[1] for system in systems)
+    M = np.sum([system[0] for system in systems], axis=0)
+    X = np.sum([system[1] for system in systems], axis=0)
     # A step that runs in no experiment stays at 0: nothing shows its rate.
     seen = np.diag(M) > 0
     f_guess = np.zeros(len(emKeq))
