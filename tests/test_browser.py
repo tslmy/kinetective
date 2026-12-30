@@ -32,6 +32,21 @@ def test_run_returns_json_and_streams_the_log():
     assert not logging.getLogger("test-browser-run").handlers
 
 
+@pytest.mark.parametrize("puzzle_name", ["Bromine", "Oxygen"])
+def test_the_log_does_not_give_the_answer_away(puzzle_name):
+    puzzle_json = Path(f"puzzles/{puzzle_name}.json").read_text()
+    request = make_request(json.loads(puzzle_json), f"test-log-{puzzle_name}")
+    # One step, so its row is the only one the log may show.
+    request["reactions"] = [["H2", "", "H", "H"]]
+    lines: list[str] = []
+    run(json.dumps(request), puzzle_json, lines.append)
+    log = "".join(lines)
+    assert "They form a coefficient array of" in log
+    assert "true coefficient array" not in log
+    assert "True model successfully constructed" not in log
+    assert "About pre-equilibration" not in log
+
+
 def test_run_logs_the_traceback_and_raises():
     puzzle = json.loads(Path("puzzles/Bromine.json").read_text())
     request = make_request(puzzle, "test-browser-error")
