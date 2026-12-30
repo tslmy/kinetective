@@ -2,7 +2,7 @@
     "difficulty": "Hard",
     "title": "The burning of hydrogen",
     "overall": "2 H2 + O2 → 2 H2O",
-    "par": 7,
+    "par": 5,
     "transition_state_energies": ["high", "high", "high", "low", "high", "low", "high", "low", "medium", "medium", "high"],
     "coefficient_dict": {
         "OH": 3,

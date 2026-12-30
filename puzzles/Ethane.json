@@ -2,7 +2,7 @@
     "difficulty": "Medium",
     "title": "The cracking of ethane",
     "overall": "C2H6 → C2H4 + H2, with some CH4",
-    "par": 5,
+    "par": 6,
     "coefficient_dict": {
         "C2H6": 0,
         "CH4": 3,

@@ -2,7 +2,7 @@
     "difficulty": "Medium",
     "title": "The hydrogen–bromine reaction",
     "overall": "H2 + Br2 → 2 HBr",
-    "par": 4,
+    "par": 2,
     "coefficient_dict": {
         "H": 4,
         "H2": 3,
